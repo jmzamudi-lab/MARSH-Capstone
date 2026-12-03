@@ -233,7 +233,7 @@ mwq_cleaner_data
 
 #library(writexl)
 # 2. Export your dataset
-write_xlsx(mwq_cleaner_data, "mwq_cleaner_data.xlsx")
+#write_xlsx(mwq_cleaner_data, "mwq_cleaner_data.xlsx")
 ```
 
 ### Filtering Dawn/Dusk Data
@@ -253,7 +253,7 @@ mwq_nondd_data<-
 
 ```
 
-## Data Analysis
+## Exploratory Data Analysis
 
 ### Dawn/Dusk Averages per 2 days sampled
 
@@ -301,11 +301,11 @@ dd_pairsamp_avg_all<-
     month %in% c(9, 10, 11) ~ "Fall"),
   year = year(start_date))
 
-write_xlsx(dd_pairsamp_avg_all, "dd_pairsamp_avg_all.xlsx")
+#write_xlsx(dd_pairsamp_avg_all, "dd_pairsamp_avg_all.xlsx")
 dd_pairsamp_avg_all
 ```
 
-#### Exploratory Graphs: Data-Avg 2 days sampled
+#### Graphs: Data-Avg 2 days sampled
 
 ##### Electrical Conductivity (EC)
 
@@ -316,56 +316,80 @@ Mean Electric Conductivity of Dawn/Dusk/Dawn sample over each year per pond (sca
 ```{r}
 
 #mean EC: plot scatter points and a line graph 
-
-ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_EC))+
-  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  geom_point(aes(color = sampling_location))+
-  geom_line(aes(color = sampling_location)) +   
+dd_pairsamp_avg_all |> 
+ggplot(aes(x = year, y = mean_EC,color = sampling_location))+
+  geom_hline(yintercept=2,color="#00b3c2ff")+ #freshwater line
+  geom_hline(yintercept=45,color="#29bca0ff")+ #brackish water line
+  geom_hline(yintercept=55,color="#8ec63fff")+ #seawater line
+  geom_point()+
+  geom_line() +
+  scale_color_discrete(
+    name ="Sampling Location",
+    labels = c(
+      "hoag_pond" = "Hoag Pond",
+      "mid_marsh" = "Middle Marsh",
+      "pond_11" = "Pond 11",
+      "pond_3" = "Pond 3",
+      "pond_8" = "Pond 8")
+  )+
+  theme_bw() +
+  theme(
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  ) +
   labs(
-    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
+    title = "Mean Electrical Conductivity of Productivity Sampled Ponds in San Joaquin Marsh",
     x = "Year",
     y = "Electrical Conductivity mS")
+
 
 # Plot scatter points and a line graph separated by location
-ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_EC)) +
-  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  geom_point(aes(color = sampling_location)) +   
-  geom_line(aes(color = sampling_location)) +   
+dd_pairsamp_avg_all |> 
+  filter(season %in% c("Spring", "Summer")) |>
+  ggplot( aes(x = year, y = mean_EC, color = sampling_location)) +
+  geom_hline(yintercept=2,color="#00b3c2ff")+ #freshwater line
+  geom_hline(yintercept=45,color="#29bca0ff")+ #brackish water line
+  geom_hline(yintercept=55,color="#8ec63fff")+ #seawater line
+  geom_point() +   
+  geom_line() + 
+  scale_color_discrete(
+    name ="Sampling Location",
+    labels = c(
+      "hoag_pond" = "Hoag Pond",
+      "mid_marsh" = "Middle Marsh",
+      "pond_11" = "Pond 11",
+      "pond_3" = "Pond 3",
+      "pond_8" = "Pond 8")
+  )+
   labs(
-    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
+    title = "Mean Electrical Conductivity of Productivity Sampled Ponds in San Joaquin Marsh",
     x = "Year",
-    y = "Electrical Conductivity mS"
+    y = "Electrical Conductivity mS",
+    color = " Sampling Location"
   ) +
-  theme_minimal()+
+  theme_bw() +
+  theme(
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.25),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  ) +
 facet_wrap(~season)
-
+  
 
 #bar graph?
-ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_EC)) +
-  geom_col( aes(fill = sampling_location))+
-  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-    facet_wrap(~sampling_location)
-
-```
-
-Scatter
-
-```{r eval=FALSE}
-#dd_ponds_avg_all<-
- # dd_pairsamp_avg_all |> 
-    #select(sampling_location == "pond_3", "pond_8", "pond_11")
-
-ggplot(dd_pairsamp_avg_all, aes(x = start_date, y = mean_EC))+
+#ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_EC)) +
+ # geom_col( aes(fill = sampling_location))+
   #geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  geom_point(aes(color = sampling_location))+
-  geom_line(aes(color = sampling_location)) +   
-  labs(
-    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
-    x = "Year",
-    y = "Electrical Conductivity mS")
-```
+  #  facet_wrap(~sampling_location)
 
-Mean Electric Conductivity of Dawn/Dusk/Dawn sample over each year per pond (geom_smooth)
+```
 
 ```{r eval=FALSE}
 
@@ -400,16 +424,7 @@ EC_dd_avgs <- ggplot(dd_pairsamp_avg_all, aes(x = start_date)) +
 plot(EC_dd_avgs)
 ```
 
-###### Boxplots
-
-Mean Electric Conductivity of Dawn/Dusk/Dawn sample over each season and year per pond
-
-```{r}
-ggplot(dd_pairsamp_avg_all,aes(x= season,y=mean_EC,colour=sampling_location))+
-  geom_boxplot() +
-  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  facet_wrap(~year)
-
+```         
 ```
 
 ##### Total Dissolved Solids (TDS)
@@ -420,26 +435,22 @@ Mean TDS of Dawn/Dusk/Dawn samples over each year per pond (scatter plots and ba
 
 ```{r}
 #mean TDS: plot scatter points and a line graph 
-ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS))+
-  geom_hline(yintercept=1,colour="red")+ #freshwater line
-  geom_point(aes(color = sampling_location))+
-  geom_line(aes(color = sampling_location)) +   
-  labs(
-    title = "Mean TDS of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
-    x = "Year",
-    y = "Total Dissolved Solids (TDS) ppt")
-# facet_wrap(~sampling_location) 
-
-# Plot scatter points and a line graph separated by location
-ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS))+
-  geom_hline(yintercept=1,colour="red")+ #freshwater line
-  geom_point(aes(color = sampling_location))+
-  geom_line(aes(color = sampling_location)) +  
-  labs(
-    x = "Year",                            
-    y = "Total Dissolved Solids (TDS) ppt",
-    title = "Average TDS of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh"
-  ) +
+dd_pairsamp_avg_all |> 
+ggplot(aes(x = year, y = mean_TDS, color = sampling_location))+
+  geom_hline(yintercept=1,color="#00b3c2ff")+ #freshwater line
+  geom_hline(yintercept=10,color="#29bca0ff")+ #brackish water line
+  geom_hline(yintercept=35,color="#8ec63fff")+ #seawater line
+  geom_point()+
+  geom_line() +   
+  scale_color_discrete(
+    name ="Sampling Location",
+    labels = c(
+      "hoag_pond" = "Hoag Pond",
+      "mid_marsh" = "Middle Marsh",
+      "pond_11" = "Pond 11",
+      "pond_3" = "Pond 3",
+      "pond_8" = "Pond 8")
+  )+
   theme_bw() +
   theme(
     legend.position = "right",
@@ -449,21 +460,57 @@ ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS))+
     axis.title.y = element_text(size = 10.5),
     text = element_text(family = "Helvetica")
   ) +
+  labs(
+    title = "Mean TDS of Productivity Sampled Ponds in San Joaquin Marsh",
+    x = "Year",
+    y = "Total Dissolved Solids (TDS) ppt")
+
+# Plot scatter points and a line graph separated by location
+dd_pairsamp_avg_all |> 
+ filter(season %in% c("Spring", "Summer")) |>
+  ggplot(aes(x = year, y = mean_TDS, color = sampling_location))+
+  geom_hline(yintercept=1,color="#00b3c2ff")+ #freshwater line
+  geom_hline(yintercept=10,color="#29bca0ff")+ #brackish water line
+  geom_hline(yintercept=35,color="#8ec63fff")+ #seawater line
+  geom_point()+
+  geom_line() +   
+  scale_color_discrete(
+    name ="Sampling Location",
+    labels = c(
+      "hoag_pond" = "Hoag Pond",
+      "mid_marsh" = "Middle Marsh",
+      "pond_11" = "Pond 11",
+      "pond_3" = "Pond 3",
+      "pond_8" = "Pond 8")
+  )+
+  theme_bw() +
+  theme(
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.5),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title.y = element_text(size = 10.5),
+    text = element_text(family = "Helvetica")
+  ) +
+  labs(
+    title = "Mean TDS of Productivity Sampled Ponds in San Joaquin Marsh",
+    x = "Year",
+    y = "Total Dissolved Solids (TDS) ppt")+
   facet_wrap(~season)
 
 
 #bar graph?
-ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS)) +
-  geom_col( aes(fill = sampling_location))+
-  geom_hline(yintercept=1,colour="red")+ #freshwater line
-  facet_wrap(~sampling_location)
+#ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS)) +
+ # geom_col( aes(fill = sampling_location))+
+  #geom_hline(yintercept=1,colour="red")+ #freshwater line
+  #facet_wrap(~sampling_location)
 ```
 
 ###### Boxplots
 
 Mean TDS of Dawn/Dusk/Dawn samples over each season and year per pond
 
-```{r}
+```{r eval= FALSE}
 ggplot(dd_pairsamp_avg_all,aes(x= season,y=mean_TDS,colour=sampling_location))+
   geom_boxplot() +
   geom_hline(yintercept=1,colour="red")+ #freshwater line
@@ -545,11 +592,153 @@ ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_DO)) +
   facet_wrap(~sampling_location)
 ```
 
+# Results
+
+## D/D/D:EC avg Spring per Year
+
+```{r}
+# Load color library
+#library(paletteer)
+#library(ggnewscale)
+
+#spring is the most interesting year, summer is super inconsistent and has a several year gap
+dd_pairsampavg_spring<-
+dd_pairsamp_avg_all |> 
+  group_by(sampling_location, year, season) |> 
+  filter(season %in% c("Spring")) |> 
+  summarise(
+    spring_mean_EC = mean(mean_EC, na.rm = TRUE),
+    spring_mean_TDS = mean(mean_TDS, na.rm = TRUE),
+    spring_mean_DO = mean(mean_DO, na.rm = TRUE),
+    .groups ="drop")
+
+EC_line_df <- data.frame(
+  yintercept = c(2, 45, 55),
+  water_type = c("Freshwater", "Brackish water", "Seawater"),
+  label =c("2", "45", "55"))
+
+#importing me font
+windowsFonts(Times = windowsFont("Times New Roman"))
+
+
+dd_pairsampavg_spring |> 
+  filter(sampling_location %in% c("mid_marsh", "pond_11", "pond_3", "pond_8")) |> 
+  ggplot( aes(x = year, y = spring_mean_EC, color = sampling_location)) +
+  geom_point() +   
+  geom_line() + 
+  scale_color_paletteer_d("nationalparkcolors::Acadia",
+    name ="Sampling Location",
+    labels = c(
+      "mid_marsh" = "Middle Marsh",
+      "pond_11" = "Pond 11",
+      "pond_3" = "Pond 3",
+      "pond_8" = "Pond 8")
+  )+
+  ggnewscale::new_scale_color() +
+  geom_hline(
+    data = EC_line_df,
+    aes(yintercept = yintercept, color = water_type),
+    linewidth = 0.8
+  )+
+  geom_text(
+    data = EC_line_df,
+    aes(x = Inf, y = yintercept,label = as.character(label)),
+    inherit.aes = FALSE,
+    hjust = 1.1,
+    vjust = -0.5,
+    family = "Times",
+    color = "black",
+    size = 3.5
+  ) +
+  scale_color_manual(
+    name = "EC Average per Water Type",
+    breaks = c("Seawater", "Brackish water", "Freshwater"),
+    values = c(
+      "Seawater" = "#8ec63fff",
+      "Brackish water" = "#29bca0ff",
+      "Freshwater" = "#00b3c2ff")
+    )+
+  labs(
+    title = "Mean Electrical Conductivity (EC) of Productivity Sampled Ponds in the 
+    San Joaquin Marsh during Spring",
+    x = "Year",
+    y = "Electrical Conductivity mS",
+    color = " Sampling Location"
+    )+
+  theme(
+    text = element_text(family = "Times"),
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.25),
+    axis.title.y = element_text(size = 10.5))
+
+```
+
+## D/D/D:TDS avg Spring per Year
+
+```{r}
+#making a dataframe for horizontal lines and values
+TDS_line_df <- data.frame(
+  yintercept = c(1, 10, 35),
+  water_type = c("Freshwater", "Brackish water", "Seawater"),
+  label =c("1", "10", "35"))
+
+dd_pairsampavg_spring |> 
+  filter(sampling_location %in% c("mid_marsh", "pond_11", "pond_3", "pond_8")) |> 
+  ggplot( aes(x = year, y = spring_mean_TDS, color = sampling_location)) +
+  geom_point() +   
+  geom_line() + 
+  scale_color_paletteer_d("nationalparkcolors::Acadia",
+                          name ="Sampling Location",
+                          labels = c(
+                            "mid_marsh" = "Middle Marsh",
+                            "pond_11" = "Pond 11",
+                            "pond_3" = "Pond 3",
+                            "pond_8" = "Pond 8")
+  )+
+  ggnewscale::new_scale_color() +
+  geom_hline(
+    data = TDS_line_df,
+    aes(yintercept = yintercept, color = water_type),
+    linewidth = 0.8
+  )+
+  geom_text(
+    data = TDS_line_df,
+    aes(x = Inf, y = yintercept,label = as.character(label)),
+    inherit.aes = FALSE,
+    hjust = 1.1,
+    vjust = -0.5,
+    family = "Times",
+    color = "black",
+    size = 3.5
+  ) +
+  scale_color_manual(
+    name = "TDS Average per Water Type",
+    breaks = c("Seawater", "Brackish water", "Freshwater"),
+    values = c(
+      "Seawater" = "#8ec63fff",
+      "Brackish water" = "#29bca0ff",
+      "Freshwater" = "#00b3c2ff")
+  )+
+  labs(
+    title = "Mean Total Dissolved Solids (TDS) of Productivity Sampled Ponds in the 
+    San Joaquin Marsh during Spring",
+    x = "Year",
+    y = "Total Dissolved Solids (TDS) ppt",
+    color = " Sampling Location"
+  )+
+  theme(
+    text = element_text(family = "Times"),
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.25),
+    axis.title.y = element_text(size = 10.5))
+
+```
+
 #### Raw Seasonal Averages (not mean over 2 days)
 
 Calculating seasonal averages from raw Dawn/Dusk/Dawn samples (not the 2 day avgs)
 
-```{r}
+```{r eval= FALSE}
 pairsamp_dd_raw<-
 mwq_dd_data |> 
   mutate(date = as.Date(datetime)) |> 
@@ -583,7 +772,7 @@ dd_seasonalavg_all <-
 
 ##### Exploratory graphing
 
-```{r}
+```{r eval=FALSE}
 #raw data plot of EC over year and broken up by season
 ggplot(pairsamp_dd_raw, aes(x=year, y=EC_surface))+
   geom_point(aes(color=sampling_location))+
@@ -696,21 +885,8 @@ ggplot(dd_seasonalavg_all, aes(x = year, y = seas_mean_EC, fill= season)) +
 
 ```
 
-trying out new graph#
-
 ```{r}
-#summary table for EC 
-#pond_summary <- water_data |> 
-  #group_by(pond_id) %>%
-  #summarize(
-    #mean_ec = mean(conductivity, na.rm = TRUE),
-    #sd_ec = sd(conductivity, na.rm = TRUE),
-    #median_ec = median(conductivity, na.rm = TRUE),
-    #iqr_ec = IQR(conductivity, na.rm = TRUE),
-    #n_samples = n()
-  #)
 
-#print(pond_summary)
 ```
 
 ```{r eval=FALSE}
@@ -741,37 +917,200 @@ ggplot(dd_seasonalavg_all,aes(x=season,y=seas_mean_EC,colour=sampling_location))
 
 #### Data analysisNon-Dawn/Dusk Data
 
-```{r eval=FALSE}
+```{r}
+
+#don't know how im going to average them, will double check later
 mwq_nondd_data
 
 
-#averages of the two days sampled 
-nondd_avg_all<-
-  mwq_nondd_data |> 
-  mutate(date = as.Date(datetime), format = "%m/%d/%Y") |> 
-  filter(!is.na(date)) |> 
-  summarise( 
-    mean_EC = mean(EC_surface, na.rm = TRUE), 
+#averages by month first then season ?? 
+nondd_avg_all <-
+  mwq_nondd_data |>
+  filter(!is.na(datetime)) |>
+  mutate(
+    month = lubridate::month(datetime),
+    season = case_when(
+      month %in% c(12, 1, 2) ~ "Winter",
+      month %in% c(3, 4, 5) ~ "Spring",
+      month %in% c(6, 7, 8) ~ "Summer",
+      month %in% c(9, 10, 11) ~ "Fall"
+    ),
+    year = lubridate::year(datetime)
+  ) |>
+  group_by(sampling_location, season, year, month) |>
+  summarise(
+    n = n(),
+    mean_EC = mean(EC_surface, na.rm = TRUE),
     mean_TDS = mean(TDS_surface, na.rm = TRUE),
     mean_temp = mean(surface_temp, na.rm = TRUE),
     mean_salinity = mean(salinity_surface, na.rm = TRUE),
     mean_pH = mean(pH, na.rm = TRUE),
     mean_DO = mean(DO_surface, na.rm = TRUE),
-    .groups = "drop" ) |> 
-  mutate(
-    month = month(datetime), 
-    season = case_when(
-      month %in% c(12, 1, 2) ~ "Winter",
-      month %in% c(3, 4, 5)  ~ "Spring",
-      month %in% c(6, 7, 8)  ~ "Summer",
-      month %in% c(9, 10, 11) ~ "Fall"),
-    year = year(datetime))
+    .groups = "drop"
+  ) |>
+  arrange(sampling_location, year, month)
 
-nondd_avg_all
+nondd_avg_syear <- 
+  nondd_avg_all |>
+  group_by(sampling_location, year, season) |>
+  summarise(
+    n_months = n(),
+    sy_mean_EC = mean(mean_EC, na.rm = TRUE),
+    sy_mean_TDS = mean(mean_TDS, na.rm = TRUE),
+    #mean_temp = mean(mean_temp, na.rm = TRUE),
+    #mean_salinity = mean(mean_salinity, na.rm = TRUE),
+    #mean_pH = mean(mean_pH, na.rm = TRUE),
+    sy_mean_DO = mean(mean_DO, na.rm = TRUE),
+    .groups = "drop")
+
+
+
 ```
 
-geom line not smooth bc amy said so for time series
+##### Visualizing NON-D/D/D samples
 
-staff levels against salinity and other metrics
+```{r}
+#this needs to be fixed, drop SDC only look at winter and spring seperate upper, mid, lower marsh and ponds, include error bars/ look at how often they were sampled
 
-average per season and year
+nondd_avg_all |> 
+ filter(season %in% c("Spring", "Winter")) |> 
+ggplot(aes(x = year, y = mean_EC))+
+  #geom_hline(yintercept=1.5,colour="red")+ #freshwater line
+  geom_point(aes(color = sampling_location))+
+  geom_line(aes(color = sampling_location)) +   
+  labs(
+    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
+    x = "Year",
+    y = "Electrical Conductivity mS")
+  #facet_wrap(~season)
+
+
+```
+
+# Results
+
+## Non-D/D/D:EC avg Winter per Year
+
+```{r}
+nondd_avg_syear
+counts_nondd_avg_syear<-
+nondd_avg_syear |> 
+  filter(season %in% c("Winter")) |> 
+  count(sampling_location, name= "count")
+
+nondd_avg_syear |> 
+  filter(season %in% c("Spring", "Winter")) |> 
+  filter(sampling_location %in% c( "mid_marsh", "pond_8", "pond_11")) |> 
+  ggplot(aes(x = year, y = sy_mean_EC, color = sampling_location))+
+    geom_point() +   
+    geom_line()+
+    facet_wrap(~season)
+#amazing winter
+
+
+nondd_avg_winter<- 
+nondd_avg_syear |> 
+  filter(season %in% c("Winter")) 
+
+nondd_avg_winter|> 
+  filter(sampling_location %in% c( "mid_marsh", "pond_8", "pond_11")) |> 
+  ggplot(aes(x = year, y = sy_mean_EC, color = sampling_location))+
+  geom_point() +   
+  geom_line()+
+  scale_color_paletteer_d("nationalparkcolors::Acadia",
+                          name ="Sampling Location",
+                          labels = c(
+                            "mid_marsh" = "Middle Marsh",
+                            "pond_11" = "Pond 11",
+                            "pond_8" = "Pond 8")
+  )+
+  ggnewscale::new_scale_color() +
+  geom_hline(
+    data = EC_line_df,
+    aes(yintercept = yintercept, color = water_type),
+    linewidth = 0.8
+  )+
+  geom_text(
+    data = EC_line_df,
+    aes(x = Inf, y = yintercept,label = as.character(label)),
+    inherit.aes = FALSE,
+    hjust = 1.1,
+    vjust = -0.5,
+    family = "Times",
+    color = "black",
+    size = 3.5
+  ) +
+  scale_color_manual(
+    name = "EC Average per Water Type",
+    breaks = c("Seawater", "Brackish water", "Freshwater"),
+    values = c(
+      "Seawater" = "#8ec63fff",
+      "Brackish water" = "#29bca0ff",
+      "Freshwater" = "#00b3c2ff")
+  )+
+  labs(
+    title = "Mean Electrical Conductivity (EC) of Non-Productivity Sampled Ponds in the 
+    San Joaquin Marsh during Winter",
+    x = "Year",
+    y = "Electrical Conductivity mS",
+    color = " Sampling Location"
+  )+
+  theme(
+    text = element_text(family = "Times"),
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.25),
+    axis.title.y = element_text(size = 10.5))
+```
+
+## Non-D/D/D:TDS avg Winter per Year
+
+```{r}
+nondd_avg_winter |> 
+  filter(sampling_location %in% c( "mid_marsh", "pond_8", "pond_11")) |> 
+  ggplot(aes(x = year, y = sy_mean_TDS, color = sampling_location))+
+  geom_point() +   
+  geom_line()+
+  scale_color_paletteer_d("nationalparkcolors::Acadia",
+                          name ="Sampling Location",
+                          labels = c(
+                            "mid_marsh" = "Middle Marsh",
+                            "pond_11" = "Pond 11",
+                            "pond_8" = "Pond 8")
+  )+
+  ggnewscale::new_scale_color() +
+  geom_hline(
+    data = TDS_line_df,
+    aes(yintercept = yintercept, color = water_type),
+    linewidth = 0.8
+  )+
+  geom_text(
+    data = TDS_line_df,
+    aes(x = Inf, y = yintercept,label = as.character(label)),
+    inherit.aes = FALSE,
+    hjust = 1.1,
+    vjust = -0.5,
+    family = "Times",
+    color = "black",
+    size = 3.5
+  ) +
+  scale_color_manual(
+    name = "TDS Average per Water Type",
+    breaks = c("Seawater", "Brackish water", "Freshwater"),
+    values = c(
+      "Seawater" = "#8ec63fff",
+      "Brackish water" = "#29bca0ff",
+      "Freshwater" = "#00b3c2ff")
+  )+
+  labs(
+    title = "Mean Total Dissolved Solids (TDS) of Non-Productivity Sampled Ponds in the 
+    San Joaquin Marsh during Winter",
+    x = "Year",
+    y = "Total Dissolved Solids (TDS) ppt",
+    color = " Sampling Location"
+  )+
+  theme(
+    text = element_text(family = "Times"),
+    legend.position = "right",
+    plot.title = element_text(hjust = 0.25),
+    axis.title.y = element_text(size = 10.5))
+```
