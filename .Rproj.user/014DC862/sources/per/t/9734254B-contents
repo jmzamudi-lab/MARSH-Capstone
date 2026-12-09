@@ -17,6 +17,9 @@ library(readxl)
 library(dplyr)
 library(ggplot2)
 library(lubridate)
+library(paletteer)
+library(ggnewscale)
+library(writexl)
 ```
 
 ## File Upload: Marsh Water Quality Master Data 2020-current
@@ -32,7 +35,7 @@ mwq_data_2020_current <- read_excel("Marsh Water Quality Master Data 2020-curren
 view(mwq_data_2020_current)
 names(mwq_data_2020_current)
 
-#must explore data further, sheet put in a Pond 5 result although I don't think Pond 5 was sampled, also 'intake' and 'sd creek' readings that I don't see on raw data, also do the dates match up??? must double check
+#must explore data further
 ```
 
 ## Data Cleaning
@@ -82,7 +85,7 @@ view(mwq_data_2020_current)
 mwq_data_2020_current <- mwq_data_2020_current |> 
   mutate(across(c(staff_gauge_ft, surface_temp,EC_surface,TDS_surface,pH, salinity_surface, tide), ~na_if(., "-")))
 
-#gotta have NS be read as NA 
+#gotta have NS (not sampled) be read as NA 
 mwq_data_2020_current <- mwq_data_2020_current |> 
   mutate(pH = na_if(pH, "NS"),
          surface_temp = na_if(surface_temp, "NS"),
@@ -196,9 +199,6 @@ mwq_data_2020_current |>
       "SDC Intake" ~ "intake_SDC",
       .default = sampling_location))
 
-#mwq_data_2020_current |>
- # count(sampling_location) |>
- # print(n = Inf)
 
 #unique(mwq_data_2020_current$sampling_location)
 
@@ -209,7 +209,7 @@ mwq_cleandata<-
   unite("datetime", date, time, sep = " ", remove = FALSE) |> 
   mutate(datetime = ymd_hms(datetime))
 
-#selecting only relevant columns, don't need any deep data since they only collected this data for a short period of time and then stopped taking it, they believed that the ponds at the SJM are not actually deep enough to have a significant difference in these measurements at the bottom of the ponds compared to the middle of the water column, drop pH since unreliable??
+#selecting only relevant columns, don't need any deep data since they only collected this data for a short period of time and then stopped taking it, they believed that the ponds at the SJM are not actually deep enough to have a significant difference in these measurements at the bottom of the ponds compared to the middle of the water column
 
 mwq_cleaner_data<-
   mwq_cleandata |> 
@@ -231,21 +231,26 @@ mwq_cleaner_data<-
 
 mwq_cleaner_data
 
-#library(writexl)
-# 2. Export your dataset
+
+#Exporting dataset
 #write_xlsx(mwq_cleaner_data, "mwq_cleaner_data.xlsx")
 ```
 
 ### Filtering Dawn/Dusk Data
 
+Dawn/Dusk/Dawn= Productivity sampled
+
+Non-Dawn/Dusk/Dawn= Non-Productivity sampled
+
 ```{r}
 #separate data by dawn dusk samples vs non dawn dusk samples, Julie said that the dawn dusk samples would show differences with non samples because temps would be lower since the samples were taken earlier in the day vs non samples that were mostly samples in the afternoon, Julie also wants to see if time/seasonality are factors
-#dis da dawn dusk data
+
+# dawn dusk data
 mwq_dd_data<-
   mwq_cleaner_data |> 
     filter(dawn_dusk == "Y")
 
-#dis da non dawn dusk data
+# non dawn dusk data
 
 mwq_nondd_data<-
   mwq_cleaner_data |> 
@@ -253,9 +258,9 @@ mwq_nondd_data<-
 
 ```
 
-## Exploratory Data Analysis
+## Data Analysis:Dawn/Dusk Data
 
-### Dawn/Dusk Averages per 2 days sampled
+Averages per 2 days sampled
 
 ```{r}
 #create date pairings, some do not have a pair but I dont want to drop that data since it could be helpful later
@@ -305,16 +310,17 @@ dd_pairsamp_avg_all<-
 dd_pairsamp_avg_all
 ```
 
-#### Graphs: Data-Avg 2 days sampled
+## Preliminary Visuals:
 
-##### Electrical Conductivity (EC)
+### Mean Productivity Sampled Ponds
 
-###### Scatter Plots/Bar Graph
+#### Electrical Conductivity (EC)
 
-Mean Electric Conductivity of Dawn/Dusk/Dawn sample over each year per pond (scatter plot and bar graph)
+Mean Electric Conductivity of Dawn/Dusk/Dawn sample over each year per pond (scatter plot, bar graph, and smooth plot)
+
+##### Scatter Plots
 
 ```{r}
-
 #mean EC: plot scatter points and a line graph 
 dd_pairsamp_avg_all |> 
 ggplot(aes(x = year, y = mean_EC,color = sampling_location))+
@@ -381,18 +387,22 @@ dd_pairsamp_avg_all |>
     text = element_text(family = "Helvetica")
   ) +
 facet_wrap(~season)
-  
-
-#bar graph?
-#ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_EC)) +
- # geom_col( aes(fill = sampling_location))+
-  #geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  #  facet_wrap(~sampling_location)
-
 ```
 
-```{r eval=FALSE}
+##### Bar graphs
 
+```{r}
+#bar graph?
+ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_EC)) +
+ geom_col( aes(fill = sampling_location))+
+  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
+  facet_wrap(~sampling_location)
+```
+
+##### Smooth plot
+
+```{r}
+# mean EC as a smooth plot, not an accurate graph 
 EC_dd_avgs <- ggplot(dd_pairsamp_avg_all, aes(x = start_date)) +
   geom_smooth(
     aes(y = mean_EC),
@@ -420,18 +430,15 @@ EC_dd_avgs <- ggplot(dd_pairsamp_avg_all, aes(x = start_date)) +
     text = element_text(family = "Helvetica")
   ) +
   facet_wrap(~sampling_location)
-      #this does not look right ??? looking at salinity next
+      #this does not look right ??? 
 plot(EC_dd_avgs)
 ```
 
-```         
-```
+#### Total Dissolved Solids (TDS)
 
-##### Total Dissolved Solids (TDS)
+Mean TDS of Dawn/Dusk/Dawn samples over each year per pond (scatter plots, bar graph, smooth plot, and boxplot)
 
-###### Scatter Plots/Bar Graph
-
-Mean TDS of Dawn/Dusk/Dawn samples over each year per pond (scatter plots and bar graph)
+###### Scatter Plots
 
 ```{r}
 #mean TDS: plot scatter points and a line graph 
@@ -497,29 +504,21 @@ dd_pairsamp_avg_all |>
     x = "Year",
     y = "Total Dissolved Solids (TDS) ppt")+
   facet_wrap(~season)
+```
 
+##### Bar graph
 
+```{r}
 #bar graph?
-#ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS)) +
- # geom_col( aes(fill = sampling_location))+
-  #geom_hline(yintercept=1,colour="red")+ #freshwater line
-  #facet_wrap(~sampling_location)
-```
-
-###### Boxplots
-
-Mean TDS of Dawn/Dusk/Dawn samples over each season and year per pond
-
-```{r eval= FALSE}
-ggplot(dd_pairsamp_avg_all,aes(x= season,y=mean_TDS,colour=sampling_location))+
-  geom_boxplot() +
+ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_TDS)) +
+ geom_col( aes(fill = sampling_location))+
   geom_hline(yintercept=1,colour="red")+ #freshwater line
-  facet_wrap(~year)
+  facet_wrap(~sampling_location)
 ```
 
-Mean TDS of Dawn/Dusk/Dawn sample over each year per pond (geom_smooth)
+##### Smooth Plot
 
-```{r eval=FALSE}
+```{r}
 TDS_dd_avgs <- ggplot(dd_pairsamp_avg_all, aes(x = start_date)) +
   geom_smooth(
     aes(y = mean_TDS),
@@ -551,11 +550,20 @@ TDS_dd_avgs <- ggplot(dd_pairsamp_avg_all, aes(x = start_date)) +
 plot(TDS_dd_avgs)
 ```
 
-##### Dissolved Oxygen (DO)
+###### Boxplot
 
-###### Scatter Plots/Bar Graph
+```{r}
+ggplot(dd_pairsamp_avg_all,aes(x= season,y=mean_TDS,colour=sampling_location))+
+  geom_boxplot() +
+  geom_hline(yintercept=1,colour="red")+ #freshwater line
+  facet_wrap(~year)
+```
+
+#### Dissolved Oxygen (DO)
 
 Mean DO of Dawn/Dusk/Dawn samples over each year per pond (scatter plots and bar graph)
+
+###### Scatter Plots
 
 ```{r}
 #analyzing DO because Julie asked me to lol
@@ -583,7 +591,11 @@ ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_DO)) +
   ) +
   theme_minimal()+
   facet_wrap(~season)
+```
 
+###### Bar Graph
+
+```{r}
 
 #bar graph?
 ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_DO)) +
@@ -592,14 +604,93 @@ ggplot(dd_pairsamp_avg_all, aes(x = year, y = mean_DO)) +
   facet_wrap(~sampling_location)
 ```
 
-# Results
+## Data analysis: Non-Dawn/Dusk Data
+
+Average per season sampled
+
+```{r}
+
+#don't know how im going to average them, will double check later
+mwq_nondd_data
+
+
+#averages by month first then season ?? 
+nondd_avg_all <-
+  mwq_nondd_data |>
+  filter(!is.na(datetime)) |>
+  mutate(
+    month = lubridate::month(datetime),
+    season = case_when(
+      month %in% c(12, 1, 2) ~ "Winter",
+      month %in% c(3, 4, 5) ~ "Spring",
+      month %in% c(6, 7, 8) ~ "Summer",
+      month %in% c(9, 10, 11) ~ "Fall"
+    ),
+    year = lubridate::year(datetime)
+  ) |>
+  group_by(sampling_location, season, year, month) |>
+  summarise(
+    n = n(),
+    mean_EC = mean(EC_surface, na.rm = TRUE),
+    mean_TDS = mean(TDS_surface, na.rm = TRUE),
+    mean_temp = mean(surface_temp, na.rm = TRUE),
+    mean_salinity = mean(salinity_surface, na.rm = TRUE),
+    mean_pH = mean(pH, na.rm = TRUE),
+    mean_DO = mean(DO_surface, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(sampling_location, year, month)
+
+nondd_avg_syear <- 
+  nondd_avg_all |>
+  group_by(sampling_location, year, season) |>
+  summarise(
+    n_months = n(),
+    sy_mean_EC = mean(mean_EC, na.rm = TRUE),
+    sy_mean_TDS = mean(mean_TDS, na.rm = TRUE),
+    #mean_temp = mean(mean_temp, na.rm = TRUE),
+    #mean_salinity = mean(mean_salinity, na.rm = TRUE),
+    #mean_pH = mean(mean_pH, na.rm = TRUE),
+    sy_mean_DO = mean(mean_DO, na.rm = TRUE),
+    .groups = "drop")
+
+
+
+```
+
+## Preliminary Visuals:
+
+### Mean Non-Productivity Sampled Ponds
+
+#### Electrical Conductivity (EC)
+
+Mean EC of non-Dawn/Dusk/Dawn samples over each year per pond
+
+##### Scatter Plots
+
+```{r}
+#this needs to be fixed, drop SDC only look at winter and spring seperate upper, mid, lower marsh and ponds, include error bars/ look at how often they were sampled
+
+nondd_avg_all |> 
+ filter(season %in% c("Spring", "Winter")) |> 
+ggplot(aes(x = year, y = mean_EC))+
+  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
+  geom_point(aes(color = sampling_location))+
+  geom_line(aes(color = sampling_location)) +   
+  labs(
+    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
+    x = "Year",
+    y = "Electrical Conductivity mS")
+
+
+```
+
+# Results for Productivity Sampled Ponds
 
 ## D/D/D:EC avg Spring per Year
 
 ```{r}
-# Load color library
-#library(paletteer)
-#library(ggnewscale)
+
 
 #spring is the most interesting year, summer is super inconsistent and has a several year gap
 dd_pairsampavg_spring<-
@@ -682,6 +773,7 @@ TDS_line_df <- data.frame(
   water_type = c("Freshwater", "Brackish water", "Seawater"),
   label =c("1", "10", "35"))
 
+#graphing mean TDS during spring across locations over time
 dd_pairsampavg_spring |> 
   filter(sampling_location %in% c("mid_marsh", "pond_11", "pond_3", "pond_8")) |> 
   ggplot( aes(x = year, y = spring_mean_TDS, color = sampling_location)) +
@@ -734,270 +826,20 @@ dd_pairsampavg_spring |>
 
 ```
 
-#### Raw Seasonal Averages (not mean over 2 days)
+# Results for Non-Productivity Sampled Ponds
 
-Calculating seasonal averages from raw Dawn/Dusk/Dawn samples (not the 2 day avgs)
-
-```{r eval= FALSE}
-pairsamp_dd_raw<-
-mwq_dd_data |> 
-  mutate(date = as.Date(datetime)) |> 
-  filter(!is.na(date)) |> 
-  left_join( date_pairs, by = c("sampling_location", "date") ) |> 
-  group_by(sampling_location, pairsamp_id) |> 
-  mutate(
-    month = month(date),
-    season = case_when(
-      month %in% c(12, 1, 2) ~ "Winter",
-      month %in% c(3, 4, 5)  ~ "Spring",
-      month %in% c(6, 7, 8)  ~ "Summer",
-      month %in% c(9, 10, 11) ~ "Fall"),
-    year = year(date))
-
-#Calculate the average per season
-dd_seasonalavg_all <- 
-  pairsamp_dd_raw |> 
-  group_by(sampling_location,year, season) |> 
-  summarise(
-    seas_mean_EC = mean(EC_surface, na.rm = TRUE), 
-    seas_mean_TDS = mean(TDS_surface, na.rm = TRUE),
-    seas_mean_temp = mean(surface_temp, na.rm = TRUE),
-    seas_mean_salinity = mean(salinity_surface, na.rm = TRUE),
-    seas_mean_pH = mean(pH, na.rm = TRUE),
-    seas_mean_DO = mean(DO_surface, na.rm = TRUE),
-    .groups = "drop" )
-#write_xlsx(dd_seasonalavg_all, "dd_seasonalavg_all.xlsx")
-
-```
-
-##### Exploratory graphing
-
-```{r eval=FALSE}
-#raw data plot of EC over year and broken up by season
-ggplot(pairsamp_dd_raw, aes(x=year, y=EC_surface))+
-  geom_point(aes(color=sampling_location))+
-  facet_wrap(~season)
-  
-# Combine season and year with a space separator
-#dd_syearavg_all <- 
- # dd_seasonalavg_all |> 
-  #unite(col = "season_year", season, year, sep = " ")
-
-# Plot scatter points and a line graph faceted by year
-ggplot(dd_seasonalavg_all, aes(x = year, y = seas_mean_EC))+
-  geom_point(aes(color = sampling_location))+
-  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  geom_line(aes(color = sampling_location)) +   
-  labs(
-    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
-    x = "Year",
-    y = "Electrical Conductivity mS")+
-  facet_wrap(~season)
-
-
-#bar graph?
-ggplot(dd_seasonalavg_all, aes(x = year, y = seas_mean_EC)) +
-  geom_col(aes(fill = sampling_location))+
-  geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  facet_wrap(~sampling_location)
-
-```
+## Non-D/D/D: EC avg Winter per Year
 
 ```{r}
 
-```
-
-Time Series of seasonal avg
-
-EC
-
-```{r eval=FALSE}
-#EC
-EC_dd_savgs <- ggplot(dd_seasonalavg_all, aes(x = year))+
-  geom_line(
-    aes(y = seas_mean_EC, color = sampling_location),
-    size = 0.5,
-    alpha = 0.8,
-    se = FALSE
-  ) +
-  labs(
-    x = "Year",
-    y = "Conductivity mS",
-    title = "Average Yearly Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh"
-  ) +
-  facet_wrap(~season)
-  #getting closer but i still hate it
-plot(EC_dd_savgs)
-
-```
-
-TDS
-
-```{r eval=FALSE}
-TDS_dd_savgs <- ggplot(dd_seasonalavg_all, aes(x = year) )+
-  geom_line(
-    aes(y = seas_mean_TDS, color = sampling_location),
-    method = "loess",
-    size = 0.5,
-    alpha = 0.8,
-    se = FALSE
-  ) +
-  labs(
-    x = "Year",
-    y = "Total Dissolved Solids",
-    title = "Average TDS of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh by year and season"
-  ) +
-  facet_wrap(~season)
-#getting closer but i still hate it
-plot(TDS_dd_savgs)
-```
-
-```{r eval=FALSE}
-# Plot scatter points and a line graph faceted by year
-ggplot(dd_seasonalavg_all, aes(x = year, y = seas_mean_temp, color = sampling_location)) +
-  geom_line() +     # Adds the line graph
-  labs(
-    title = "Marsh Temperature over time",
-    x = "Year",
-    y = "Temperature (C)"
-  ) +
-  theme_minimal()+
-  facet_wrap(~season)
-#booty butt cheeks
-
-ggplot(dd_seasonalavg_all, aes(x = year, y = seas_mean_temp, color = sampling_location)) +
-  geom_line() +     # Adds the line graph
-  labs(
-    title = "Marsh average Temperature over time",
-    x = "Year",
-    y = "Temperature (C)"
-  ) +
-  theme_minimal()+
-  facet_wrap(~sampling_location)
-
-#i think raw temperature needs to be graphed instead
-```
-
-```{r eval=FALSE}
-ggplot(dd_seasonalavg_all, aes(x = year, y = seas_mean_EC, fill= season)) +
-  geom_col()+
-  facet_wrap(~sampling_location)
-
-```
-
-```{r}
-
-```
-
-```{r eval=FALSE}
-DO_dd_savgs <- ggplot(dd_seasonalavg_all, aes(x = year) )+
-  geom_line(
-    aes(y = seas_mean_DO, color = sampling_location),
-    size = 0.5,
-    alpha = 0.8,
-    se = FALSE
-  ) +
-  labs(
-    x = "Year",
-    y = "Dissolved Oxygen mg/L",
-    title = "Average DO of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh by year and season"
-  ) +
-  facet_wrap(~season)
-#getting closer but i still hate it
-plot(DO_dd_savgs)
-```
-
-```{r eval=FALSE}
-ggplot(dd_seasonalavg_all,aes(x=season,y=seas_mean_EC,colour=sampling_location))+
-  geom_boxplot() +
-  facet_wrap(~year) +
-  theme(
-        axis.text.x = element_text(angle =90))
-```
-
-#### Data analysisNon-Dawn/Dusk Data
-
-```{r}
-
-#don't know how im going to average them, will double check later
-mwq_nondd_data
-
-
-#averages by month first then season ?? 
-nondd_avg_all <-
-  mwq_nondd_data |>
-  filter(!is.na(datetime)) |>
-  mutate(
-    month = lubridate::month(datetime),
-    season = case_when(
-      month %in% c(12, 1, 2) ~ "Winter",
-      month %in% c(3, 4, 5) ~ "Spring",
-      month %in% c(6, 7, 8) ~ "Summer",
-      month %in% c(9, 10, 11) ~ "Fall"
-    ),
-    year = lubridate::year(datetime)
-  ) |>
-  group_by(sampling_location, season, year, month) |>
-  summarise(
-    n = n(),
-    mean_EC = mean(EC_surface, na.rm = TRUE),
-    mean_TDS = mean(TDS_surface, na.rm = TRUE),
-    mean_temp = mean(surface_temp, na.rm = TRUE),
-    mean_salinity = mean(salinity_surface, na.rm = TRUE),
-    mean_pH = mean(pH, na.rm = TRUE),
-    mean_DO = mean(DO_surface, na.rm = TRUE),
-    .groups = "drop"
-  ) |>
-  arrange(sampling_location, year, month)
-
-nondd_avg_syear <- 
-  nondd_avg_all |>
-  group_by(sampling_location, year, season) |>
-  summarise(
-    n_months = n(),
-    sy_mean_EC = mean(mean_EC, na.rm = TRUE),
-    sy_mean_TDS = mean(mean_TDS, na.rm = TRUE),
-    #mean_temp = mean(mean_temp, na.rm = TRUE),
-    #mean_salinity = mean(mean_salinity, na.rm = TRUE),
-    #mean_pH = mean(mean_pH, na.rm = TRUE),
-    sy_mean_DO = mean(mean_DO, na.rm = TRUE),
-    .groups = "drop")
-
-
-
-```
-
-##### Visualizing NON-D/D/D samples
-
-```{r}
-#this needs to be fixed, drop SDC only look at winter and spring seperate upper, mid, lower marsh and ponds, include error bars/ look at how often they were sampled
-
-nondd_avg_all |> 
- filter(season %in% c("Spring", "Winter")) |> 
-ggplot(aes(x = year, y = mean_EC))+
-  #geom_hline(yintercept=1.5,colour="red")+ #freshwater line
-  geom_point(aes(color = sampling_location))+
-  geom_line(aes(color = sampling_location)) +   
-  labs(
-    title = "Mean Electrical Conductivity of Dawn/Dusk/Dawn Sampled Ponds in San Joaquin Marsh",
-    x = "Year",
-    y = "Electrical Conductivity mS")
-  #facet_wrap(~season)
-
-
-```
-
-# Results
-
-## Non-D/D/D:EC avg Winter per Year
-
-```{r}
+#only looking at how much winter data there is 
 nondd_avg_syear
 counts_nondd_avg_syear<-
 nondd_avg_syear |> 
   filter(season %in% c("Winter")) |> 
   count(sampling_location, name= "count")
 
+#plotting both mean EC during winter and spring for visualization
 nondd_avg_syear |> 
   filter(season %in% c("Spring", "Winter")) |> 
   filter(sampling_location %in% c( "mid_marsh", "pond_8", "pond_11")) |> 
@@ -1007,11 +849,12 @@ nondd_avg_syear |>
     facet_wrap(~season)
 #amazing winter
 
-
+#only grabbing winter data
 nondd_avg_winter<- 
 nondd_avg_syear |> 
   filter(season %in% c("Winter")) 
 
+#graphing mean EC across sampling locations during winter over time
 nondd_avg_winter|> 
   filter(sampling_location %in% c( "mid_marsh", "pond_8", "pond_11")) |> 
   ggplot(aes(x = year, y = sy_mean_EC, color = sampling_location))+
